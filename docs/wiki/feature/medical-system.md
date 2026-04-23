@@ -117,7 +117,34 @@ A final multiplier on every fatal damage check. When a hit or accumulated trauma
 
 **Default:** Enabled
 
-When enabled, armor protection is calculated from the equipped vest's armor rating against the incoming round's penetration capability (derived from caliber). Armor reduces damage proportionally up to a cap equivalent to Level V protection. When disabled, the base Arma 3 damage handling is used without the additional penetration calculation.
+Controls whether ACE replaces Arma 3's built-in armor model with its own caliber-based penetration calculation.
+
+**Standard Arma 3 (disabled):** The engine reduces incoming damage by a fixed ratio based on the armor hitpoint value of the body part. This is a simple linear reduction that does not distinguish between round types — a pistol and a rifle with the same raw `hit` value are treated identically by armor.
+
+**Alternate armor penetration (enabled):** ACE overrides the engine's reduced damage value with its own calculation based on three ammo config values: `hit` (raw damage power), `caliber` (determines penetration ability), and `typicalSpeed` (expected muzzle velocity). The process is:
+
+1. **Extract armor level** from the ratio of pre-armor damage to engine-reduced damage, then map it to one of five real-world RHA equivalent thicknesses derived from BI's armor material files:
+
+   | Armor Level | RHA Equivalent |
+   |---|---|
+   | I | 6 mm |
+   | II | 15 mm |
+   | III | 21 mm |
+   | IV | 40 mm |
+   | V (cap) | 55 mm |
+
+2. **Reconstruct impact speed** by reversing the engine's velocity-based damage scaling: `impactSpeed = (rawDamage / hit) × typicalSpeed`. Longer-range shots have a lower impact speed and therefore less penetration.
+
+3. **Calculate penetration depth:** `penDepth = caliber × 0.015 × impactSpeed`
+
+4. **Calculate final wound damage:** `finalDamage = hit × min(penDepth / armorThickness, 1) / 10`
+   - If `penDepth` equals or exceeds `armorThickness`, the round fully penetrates and deals its maximum hit value.
+   - If `penDepth` is less, damage is reduced proportionally.
+   - Division by 10 converts from Arma's hit scale to ACE's wound damage scale.
+
+If the target has no meaningful armor (bare clothing or very light protection), the handler skips its calculation entirely and falls back to standard behavior.
+
+**Practical effect:** High-caliber, high-velocity rounds (e.g. .50 BMG, 7.62×54R) will fully penetrate or nearly fully penetrate most armor, while rifle-caliber rounds (5.56, 5.45) are significantly attenuated by Level IV–V protection. The same round will also do measurably less penetrating damage at longer ranges due to the velocity component. This is the primary reason a single shot from a powerful weapon kills through a vest while smaller calibers require many hits.
 
 #### 1.1.2 AI
 
