@@ -42,15 +42,82 @@ Additionally Epinephrine can boost the chances of waking up by increasing the am
 
 ##### 1.1.1.4 Fatal Damage Source
 
-Fatal damage is now controlled by either "Large hits to vital organs", "Sum of trauma" or "Either". This means carefully placed shots or simply higher amounts of wounds can be fatal to players or AI.
+Controls what kind of damage can kill a unit. There are three options:
+
+- **Vital Shots Only (0)**: Only a direct hit to a vital organ can be fatal. A head hit dealing **1.0 or more** damage is always lethal. A torso hit dealing **0.6 or more** damage has a **5% chance** of striking the heart and being lethal. All other damage causes wounds and blood loss but cannot directly kill.
+- **Sum of Trauma (1)**: Accumulated damage across all hits is tracked per body part. Once the total exceeds the unit's threshold (see Damage Threshold below), there is an increasing probability of death. At **0.5 excess damage** above the threshold there is a ~10% chance of a fatal outcome; at **0.8 excess damage** above the threshold the chance rises to ~90%. This means a unit can be killed by many small hits even if none are individually lethal.
+- **Either (2)** *(default)*: Both conditions above are checked. A vital shot or sufficient accumulated trauma can kill.
 
 ##### 1.1.1.5 Damage Threshold
 
-Two sliders that dictate how much damage players and ai can take before going unconscious or dying if Sum of Trauma is enabled. Set to higher values to make units stronger, lower to make them weaker.
+**Range:** 0–25 | **Default:** 1 (players and AI)
+
+Two sliders — one for players, one for AI — that control how much cumulative damage a unit can sustain before going unconscious or dying from trauma. All damage values in Arma 3 are on a 0–1 scale per hit (a 1.0 value is the equivalent of killing an unprotected unit outright).
+
+The threshold value affects three checks:
+
+| Check | Trigger condition |
+|---|---|
+| **Incapacitation (head)** | Accumulated head damage `>` threshold ÷ 2 |
+| **Incapacitation (body)** | Accumulated penetrating body damage `>` threshold |
+| **Fatal trauma (head)** | Accumulated head damage exceeds 1.25 × threshold |
+| **Fatal trauma (body)** | Accumulated body damage exceeds 1.5 × threshold |
+
+**Example at default threshold of 1:**
+- Head damage above **0.5** → unconscious
+- Body damage above **1.0** → unconscious
+- Head damage above **1.25** → trauma death possible (10–90% chance depending on how far over)
+- Body damage above **1.5** → trauma death possible
+
+**Example at threshold of 3.5** (common player preset for co-op):
+- Head damage above **1.75** → unconscious
+- Body damage above **3.5** → unconscious
+- Head damage above **4.375** → trauma death possible
+- Body damage above **5.25** → trauma death possible
+
+Note: Non-penetrating body wounds (damage below **0.35** per hit) are excluded from the body incapacitation check but still count toward fatal trauma accumulation.
 
 ##### 1.1.1.6 Use Limb Damage
 
-By default, limb injuries are not counted toward "Sum of Trauma" (See "Fatal Damage Source"). This setting has three options: "Never", "AI Only", and "Players and AI". 
+Controls whether accumulated limb damage (arms and legs) contributes to the "Sum of Trauma" fatal damage calculation. Options: **Never** *(default)*, **AI Only**, **Players and AI**.
+
+When enabled, limb damage that exceeds the **Limb Damage Threshold** (see below) contributes the excess toward the fatal trauma total alongside head and body damage.
+
+##### 1.1.1.7 Limb Damage Threshold
+
+**Range:** 0–25 | **Default:** 5 | *Only active when Use Limb Damage is not "Never"*
+
+A multiplier applied to the unit's base damage threshold to determine the limb-specific fatal damage threshold. The effective limb threshold is:
+
+```
+limbThreshold = Limb Damage Threshold setting × unit's Damage Threshold setting
+```
+
+At defaults (Limb Damage Threshold = 5, Damage Threshold = 1), a limb must accumulate more than **5.0** total damage before any excess contributes to the fatal trauma sum. This intentionally requires far more limb damage than head or body damage to cause death, reflecting that blood loss (handled separately) is the primary danger from limb wounds.
+
+##### 1.1.1.8 Pain Unconscious Threshold
+
+**Range:** 0–1 | **Default:** 0.5
+
+The pain level (on a 0–1 scale) above which a unit risks going unconscious purely from pain upon receiving a new hit. Pain is driven by wound severity and the Pain Coefficient setting. A value of 0.5 means the unit must already be in moderate-to-severe pain before each new injury carries a knockout risk.
+
+##### 1.1.1.9 Pain Unconscious Chance
+
+**Range:** 0–1 | **Default:** 0.1
+
+When a unit's pain is at or above the Pain Unconscious Threshold and they take a new hit, this is the probability they immediately lose consciousness. At the default of 0.1 there is a **10% chance** per qualifying hit. Set to 0 to disable pain-induced unconsciousness entirely; set to 1 to guarantee it whenever the threshold is exceeded.
+
+##### 1.1.1.10 Death Chance
+
+**Range:** 0–1 | **Default:** 1.0
+
+A final multiplier on every fatal damage check. When a hit or accumulated trauma meets the conditions to be lethal, this value is compared against a random roll before death is applied. At **1.0** *(default)* every qualifying fatal event kills the unit. At **0.5** only half of qualifying fatal events result in death (the unit instead goes unconscious). Set to **0** to make all damage non-lethal regardless of severity — useful for training or cinematic scenarios.
+
+##### 1.1.1.11 Alternate Armor Penetration
+
+**Default:** Enabled
+
+When enabled, armor protection is calculated from the equipped vest's armor rating against the incoming round's penetration capability (derived from caliber). Armor reduces damage proportionally up to a cap equivalent to Level V protection. When disabled, the base Arma 3 damage handling is used without the additional penetration calculation.
 
 #### 1.1.2 AI
 
